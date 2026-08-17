@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ldap-group-syncer
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 1800
+
+      template:
+        spec:
+          serviceAccountName: ldap-group-syncer
+          restartPolicy: Never
+
+          containers:
+            - name: ldap-group-sync
+              image: registry.redhat.io/openshift4/ose-cli:latest
+
+              command:
+                - /bin/bash
+                - -c
+                - >
+                  oc adm groups sync
+                  --sync-config=/etc/config/sync.yaml
+                  --confirm
+
+              volumeMounts:
+                - name: ldap-sync-config
+                  mountPath: /etc/config
+                  readOnly: true
+
+                - name: ldap-bind-password
+                  mountPath: /etc/secrets
+                  readOnly: true
+
+          volumes:
+            - name: ldap-sync-config
+              configMap:
+                name: ldap-group-syncer
+
+            - name: ldap-bind-password
+              secret:
+                secretName: ldap-secret
+
+          activeDeadlineSeconds: 500

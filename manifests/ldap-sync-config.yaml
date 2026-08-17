@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ldap-group-syncer
+data:
+  sync.yaml: |
+    apiVersion: v1
+    kind: LDAPSyncConfig
+
+    url: ldap://ldap.example.com:389
+    insecure: true
+
+    bindDN: cn=sync-user,ou=service-accounts,dc=example,dc=com
+    bindPassword:
+      file: /etc/secrets/bindPassword
+
+    rfc2307:
+      groupsQuery:
+        baseDN: ou=groups,dc=example,dc=com
+        scope: sub
+        filter: (objectClass=groupOfNames)
+        derefAliases: never
+        pageSize: 0
+
+      groupUIDAttribute: dn
+      groupNameAttributes:
+        - cn
+      groupMembershipAttributes:
+        - member
+
+      usersQuery:
+        baseDN: ou=people,dc=example,dc=com
+        scope: sub
+        derefAliases: never
+        pageSize: 0
+
+      userUIDAttribute: dn
+      userNameAttributes:
+        - uid
+
+      tolerateMemberNotFoundErrors: false
+      tolerateMemberOutOfScopeErrors: false
